@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Progress Dashboard - Instant Interview Assistant</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="./css/sidebar.css">
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="./css/dashboard.css">
+    <link rel="stylesheet" href="/css/userhistory.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/assets/favicon.ico" type="image/x-icon">
+    <script id="supabaseScript" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+    <div id="sidebar-placeholder" class="sidebar-container"></div>
+    <div class="main-content">
+        <div class="container">
+            <header class="header">
+                <h1>User History</h1>
+                <p class="subtitle">Review your past interview sessions and answers.</p>
+            </header>
+
+            <div class="history-section">
+                <h3>Past Sessions</h3>
+                <button id="clearHistoryBtn" class="modern-btn" style="margin-bottom: 10px;">Clear History</button>
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Status</th>
+                            <th>Role / Position Interviewed For</th>
+                            <th>Duration</th>
+                            <th>Session Time & Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sessionList">
+                        <!-- Sessions will be dynamically loaded here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="sessionDetails" style="display:none; margin-top: 30px;">
+                <h3>Session Details</h3>
+                <div id="sessionInfo"></div>
+                <table class="history-table" style="margin-top: 10px;">
+                    <thead>
+                        <tr>
+                            <th>Question</th>
+                            <th>Your Answer</th>
+                            <th>Suggested Answer</th>
+                            <th>Time Taken</th>
+                        </tr>
+                    </thead>
+                    <tbody id="qaList"></tbody>
+                </table>
+                <div style="margin-top: 15px;">
+                    <label for="sessionNotes">Notes:</label><br />
+                    <textarea id="sessionNotes" rows="4" style="width: 100%;"></textarea>
+                </div>
+                <div style="margin-top: 15px;">
+                    <button id="markSuccessBtn" class="modern-btn">Mark as Success 🎉</button>
+                    <button id="closeDetailsBtn" class="modern-btn" style="margin-left: 10px;">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/dashboard-sidebar-loader.js"></script>
+    <script src="/js/auth.js"></script> <!-- Added for initializeAuth -->
+    <script>
+        // Load sessions from localStorage
+        let sessions = JSON.parse(localStorage.getItem("interviewSessions")) || [];
+
+        const sessionList = document.getElementById("sessionList");
+        const sessionDetails = document.getElementById("sessionDetails");
+        const sessionInfo = document.getElementById("sessionInfo");
+        const qaList = document.getElementById("qaList");
+        const sessionNotes = document.getElementById("sessionNotes");
+        const markSuccessBtn = document.getElementById("markSuccessBtn");
+        const closeDetailsBtn = document.getElementById("closeDetailsBtn");
+
+        function loadSessions() {
+            sessionList.innerHTML = "";
+            if (!sessions || sessions.length === 0) {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `<td colspan="4" style="text-align: center;">No sessions available.</td>`;
+                sessionList.appendChild(tr);
+                return;
+            }
+            sessions.forEach(session => {
+                const tr = document.createElement("tr");
+                const sessionDate = session.sessionDate ? new Date(session.sessionDate).toLocaleString() : 'N/A';
+                // Show "Completed" for all sessions in status column
+                const statusText = 'Completed';
+                // Check for jobRole, role, or jobrole keys, fallback to keywords or 'N/A'
+                const jobRoleDisplay = 
+                    (typeof session.jobRole === 'string' && session.jobRole.trim() !== '' ? session.jobRole :
+                    typeof session.role === 'string' && session.role.trim() !== '' ? session.role :
+                    typeof session.jobrole === 'string' && session.jobrole.trim() !== '' ? session.jobrole :
+                    session.keywords || 'N/A');
+                const durationDisplay = session.totalTime || "Not recorded";
+                const sessionDateDisplay = session.sessionDate ? new Date(session.sessionDate).toLocaleString() : 'N/A';
+                tr.innerHTML = `
+                    <td>${statusText}</td>
+                    <td>${jobRoleDisplay}</td>
+                    <td>${durationDisplay}</td>
+                    <td>${sessionDateDisplay}</td>
+                `;
+                sessionList.appendChild(tr);
+            });
+            // Update profile user name display after loading sessions
+            updateProfileUserName();
+        }
+
+        async function updateProfileUserName() {
+            try {
+                // Initialize Supabase auth (assuming initializeAuth is defined in auth.js)
+                initializeAuth();
+                const { data: { user } } = await supabase.auth.getUser();
+                if (user) {
+                    const userName = user.user_metadata?.full_name || user.email.split('@')[0] || 'User';
+                    const sidebarUserNameElement = document.getElementById('sidebarUserName');
+                    if (sidebarUserNameElement) {
+                        sidebarUserNameElement.textContent = userName;
+                    } else {
+                        console.error('sidebarUserName element not found');
+                    }
+                } else {
+                    console.warn('No user logged in, redirecting to login');
+                    window.location.href = '/login.html';
+                }
+            } catch (error) {
+                console.error('Error fetching user data for sidebar:', error);
+                const sidebarUserNameElement = document.getElementById('sidebarUserName');
+                if (sidebarUserNameElement) {
+                    sidebarUserNameElement.textContent = 'User'; // Fallback
+                }
+            }
+        }
+
+        // Add user name display code from profile page to userhistory page
+        document.addEventListener('DOMContentLoaded', () => {
+            document.addEventListener('sidebarLoaded', updateProfileUserName);
+        });
+
+        // Add sorting functionality to the table headers
+        document.addEventListener('DOMContentLoaded', () => {
+            const getCellValue = (tr, idx) => tr.children[idx].innerText || tr.children[idx].textContent;
+
+            const comparer = (idx, asc) => (a, b) => ((v1, v2) =>
+                v1 !== '' && v2 !== '' && !isNaN(v1) && !isNaN(v2) ?
+                    v1 - v2
+                    : v1.toString().localeCompare(v2)
+            )(getCellValue(asc ? a : b, idx), getCellValue(asc ? b : a, idx));
+
+            const table = document.querySelector('.history-table');
+            const headers = table.querySelectorAll('th');
+            headers.forEach((th, idx) => {
+                th.style.cursor = 'pointer';
+                th.addEventListener('click', () => {
+                    const tbody = table.querySelector('tbody');
+                    Array.from(tbody.querySelectorAll('tr'))
+                        .sort(comparer(idx, this.asc = !this.asc))
+                        .forEach(tr => tbody.appendChild(tr));
+                });
+            });
+        });
+
+        function viewSession(id) {
+            // Removed as per request to not show question/answer details
+        }
+
+        function markSuccess(id) {
+            // Removed as no longer needed
+        }
+
+        closeDetailsBtn.onclick = () => {
+            sessionDetails.style.display = "none";
+        };
+
+        // Initialize
+        loadSessions();
+
+        const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+        if (clearHistoryBtn) {
+          clearHistoryBtn.addEventListener('click', () => {
+            if (confirm('Are you sure you want to clear all history? This action cannot be undone.')) {
+              localStorage.removeItem('interviewSessions');
+              sessions = [];
+              loadSessions();
+              sessionDetails.style.display = 'none';
+              alert('History cleared successfully.');
+            }
+          });
+        }
+    </script>
+</body>
+</html>

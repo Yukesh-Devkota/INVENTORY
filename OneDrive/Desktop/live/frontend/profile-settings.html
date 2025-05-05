@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile Settings - Instant Interview Assistant</title>
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/sidebar.css">
+  <link rel="stylesheet" href="./css/dashboard.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./assets/favicon.ico" type="image/x-icon">
+  <script id="supabaseScript" src="./js/supabase.min.js"></script>
+</head>
+<body>
+  <div class="dashboard-wrapper">
+    <!-- Sidebar placeholder -->
+    <div id="sidebar-placeholder"></div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="container">
+        <header class="header">
+          <h1>Profile Settings</h1>
+          <p class="subtitle">Manage your account details</p>
+        </header>
+
+        <!-- Loading Placeholder -->
+        <div id="loading-placeholder" class="loading-container" style="display: block;">
+          <div class="animated-bg">
+            <div class="placeholder placeholder-avatar"></div>
+            <div class="placeholder placeholder-large"></div>
+            <div class="placeholder"></div>
+            <div class="placeholder"></div>
+          </div>
+        </div>
+
+        <!-- Profile Settings Form -->
+        <section id="profile-content" class="profile-settings-card article-card" style="display: none;">
+          <form id="profileForm">
+            <div class="form-group">
+              <label for="fullName" class="form-label">Full Name</label>
+              <input type="text" id="fullName" class="input-field" placeholder="Your full name" required>
+            </div>
+            <div class="form-group">
+              <label for="email" class="form-label">Email</label>
+              <input type="email" id="email" class="input-field" placeholder="Your email" disabled>
+            </div>
+            <div class="form-group">
+              <label for="bio" class="form-label">Bio (Optional)</label>
+              <textarea id="bio" class="input-field" rows="4" placeholder="Tell us about yourself"></textarea>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="action-btn save-btn">Save Changes</button>
+              <button type="button" id="logoutBtn" class="action-btn logout-btn">Logout</button>
+            </div>
+          </form>
+          <p id="formFeedback" class="feedback"></p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- JavaScript -->
+  <script src="./js/auth.js"></script>
+  <script src="./js/ui.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/utils.js"></script>
+  <script src="./js/script.js"></script>
+  <script src="./js/dashboard-sidebar-loader.js"></script>
+  <script>
+    console.log('profile-settings.html script loaded');
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js')
+        .then(() => console.log('Service worker registered'))
+        .catch(err => console.error('Service worker registration failed:', err));
+    }
+
+      document.addEventListener('DOMContentLoaded', async () => {
+        console.log('DOM fully loaded in profile-settings.html');
+        // Show placeholder during load
+        const loadingPlaceholder = document.getElementById('loading-placeholder');
+        const profileContent = document.getElementById('profile-content');
+        const sidebarUserName = document.getElementById('sidebarUserName');
+        const fullNameInput = document.getElementById('fullName');
+        const emailInput = document.getElementById('email');
+        const bioInput = document.getElementById('bio');
+        const formFeedback = document.getElementById('formFeedback');
+        try {
+          initializeAuth();
+          const { data: { user } } = await supabase.auth.getUser();
+          if (user) {
+            const userName = user.user_metadata?.full_name || user.email.split('@')[0] || 'User';
+            const userEmail = user.email || 'No email provided';
+            if (sidebarUserName) sidebarUserName.textContent = userName;
+            if (fullNameInput) fullNameInput.value = userName;
+            if (emailInput) emailInput.value = userEmail;
+            const { data: profile } = await supabase.from('profiles').select('bio').eq('id', user.id).single();
+            if (profile?.bio && bioInput) bioInput.value = profile.bio;
+          } else {
+            window.location.href = '/login.html';
+          }
+        } catch (error) {
+          console.error('Error fetching user data:', error);
+          if (formFeedback) {
+            formFeedback.textContent = 'Failed to load profile: ' + error.message;
+            formFeedback.style.color = 'var(--accent-color)';
+          }
+        } finally {
+          if (loadingPlaceholder) loadingPlaceholder.style.display = 'none';
+          if (profileContent) profileContent.style.display = 'block';
+        }
+        // Sidebar toggle
+        const sidebar = document.querySelector('.sidebar');
+        const sidebarToggle = document.getElementById('sidebarToggle');
+        const sidebarIcon = document.getElementById('sidebarIcon');
+        
+        if (sidebarToggle && sidebarIcon && sidebar) {
+          sidebarToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+            sidebarIcon.classList.toggle('visible');
+            const mainContent = document.querySelector('.main-content');
+            if (mainContent) {
+              mainContent.classList.toggle('full');
+            }
+          });
+          sidebarIcon.addEventListener('click', () => {
+            sidebar.classList.toggle('collapsed');
+            sidebarIcon.classList.toggle('visible');
+            const mainContent = document.querySelector('.main-content');
+            if (mainContent) {
+              mainContent.classList.toggle('full');
+            }
+          });
+        }
+        // Navigation
+        document.querySelectorAll('.nav-item').forEach(item => {
+          const href = item.getAttribute('data-href');
+          if (href) {
+            item.addEventListener('click', () => window.location.href = href);
+          }
+        });
+
+      // Profile form submission
+      const profileForm = document.getElementById('profileForm');
+      if (profileForm) {
+        profileForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fullNameInput = document.getElementById('fullName');
+          const bioInput = document.getElementById('bio');
+          const feedback = document.getElementById('formFeedback');
+          const sidebarUserName = document.getElementById('sidebarUserName');
+
+          const fullName = fullNameInput ? fullNameInput.value : '';
+          const bio = bioInput ? bioInput.value : '';
+
+          try {
+            await supabase.auth.updateUser({ data: { full_name: fullName } });
+            const { data: { user } } = await supabase.auth.getUser();
+            await supabase.from('profiles').upsert({ id: user.id, bio });
+            if (feedback) {
+              feedback.textContent = 'Profile updated successfully!';
+              feedback.style.color = '#28a745';
+            }
+            if (sidebarUserName) sidebarUserName.textContent = fullName;
+          } catch (error) {
+            if (feedback) {
+              feedback.textContent = 'Error updating profile: ' + error.message;
+              feedback.style.color = 'var(--accent-color)';
+            }
+            console.error('Profile update error:', error);
+          }
+        });
+      }
+
+      // Logout button
+      const logoutBtn = document.getElementById('logoutBtn');
+      if (logoutBtn) {
+        logoutBtn.addEventListener('click', () => {
+          supabase.auth.signOut()
+            .then(() => {
+              console.log('Logged out successfully');
+              window.location.href = '/index.html';
+            })
+            .catch(err => {
+              const feedback = document.getElementById('formFeedback');
+              console.error('Logout failed:', err);
+              if (feedback) {
+                feedback.textContent = 'Logout failed: ' + err.message;
+                feedback.style.color = 'var(--accent-color)';
+              }
+            });
+        });
+      }
+    });
+  </script>
+</body>
+</html>

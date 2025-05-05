@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Instant Interview Assistant</title>
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/sidebar.css">
+  <link rel="stylesheet" href="./css/dashboard.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./assets/favicon.ico" type="image/x-icon">
+  <script id="supabaseScript" src="./js/supabase.min.js"></script>
+</head>
+<body>
+  <div class="dashboard-wrapper">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Instant Interview Assistant</title>
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/sidebar.css">
+  <link rel="stylesheet" href="./css/dashboard.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./assets/favicon.ico" type="image/x-icon">
+  <script id="supabaseScript" src="./js/supabase.min.js"></script>
+</head>
+<body>
+  <div class="dashboard-wrapper">
+    <!-- Sidebar included from separate file -->
+    <div id="sidebar-placeholder"></div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="container">
+        <header class="header">
+          <h1>Welcome, <span id="welcomeUserName">Loading...</span>!</h1>
+          <p class="subtitle">Your personalized hub for interview success.</p>
+        </header>
+
+        <!-- Loading Placeholder -->
+        <div id="loading-placeholder" style="display: block;">
+          <section class="article-card loading-container">
+            <div class="animated-bg" style="height: 30px; margin-bottom: 20px;"></div>
+            <div class="animated-bg" style="height: 200px; margin-bottom: 30px;"></div>
+          </section>
+
+          <section class="article-card loading-container">
+            <div class="animated-bg" style="height: 30px; margin-bottom: 20px;"></div>
+            <div class="animated-bg" style="height: 150px; margin-bottom: 30px;"></div>
+          </section>
+
+          <section class="article-card loading-container">
+            <div class="animated-bg" style="height: 30px; margin-bottom: 20px;"></div>
+            <div class="animated-bg" style="height: 100px; margin-bottom: 30px;"></div>
+          </section>
+        </div>
+
+        <!-- Real Content -->
+        <section id="dashboard-content" class="article-card" style="display: none;">
+          <h2>About Instant Interview Assistant</h2>
+          <div class="article-content">
+            <p>Welcome to Instant Interview Assistant, your ultimate companion for mastering job interviews. Our platform is built from the ground up to offer a seamless, intuitive experience tailored to your career goals. With a clean, modern interface, we’ve designed every detail to help you prepare smarter and perform better.</p>
+            <p>Our mission is to empower you with cutting-edge AI tools that adapt to your needs. From live interview simulations with real-time feedback to personalized question sets based on your resume, we ensure you’re ready for any challenge. The dashboard is your command center—track your progress, upload your resume, and dive into practice sessions with ease.</p>
+            <p>What sets us apart is our focus on simplicity and impact. The sleek sidebar navigation keeps everything at your fingertips, while vibrant gradients and smooth transitions make every interaction engaging. Whether you’re a first-time job seeker or a seasoned professional, Instant Interview Assistant is here to elevate your preparation to the next level.</p>
+        </section>
+
+        <!-- Tips Section -->
+        <section id="tips-content" class="tips-card article-card" style="display: none;">
+          <h2>Quick Interview Tips</h2>
+          <div class="tips-content">
+            <ul>
+              <li><strong>Practice Concisely:</strong> Keep answers to 1-2 minutes to stay sharp and focused.</li>
+              <li><strong>Use STAR Method:</strong> Structure responses with Situation, Task, Action, Result.</li>
+              <li><strong>Research the Role:</strong> Tailor your answers to the job description for relevance.</li>
+              <li><strong>Stay Calm:</strong> Pause and breathe if you need a moment to think.</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Quick Links Section -->
+        <section id="quick-links-content" class="quick-links-card article-card" style="display: none;">
+          <h2>Get Started</h2>
+          <div class="quick-links-content">
+            <button class="link-btn" data-href="./live-interview.html">Start Live Interview</button>
+            <button class="link-btn" data-href="./progress.html">View Progress</button>
+            <button class="link-btn" data-href="./userhistory.html">History</button>
+            <button class="link-btn" data-href="./profile-settings.html">Profile Settings</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- JavaScript -->
+  <script src="./js/auth.js"></script>
+  <script src="./js/ui.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/utils.js"></script>
+  <script src="./js/script.js"></script>
+  <script src="./js/dashboard-sidebar-loader.js"></script>
+  <script>
+    console.log('dashboard.html script loaded');
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js')
+        .then(() => console.log('Service worker registered'))
+        .catch(err => console.error('Service worker registration failed:', err));
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      console.log('DOM fully loaded in dashboard.html');
+
+      // Show placeholder during load
+      const loadingPlaceholder = document.getElementById('loading-placeholder');
+      const dashboardContent = document.getElementById('dashboard-content');
+      const tipsContent = document.getElementById('tips-content');
+      const quickLinksContent = document.getElementById('quick-links-content');
+
+      try {
+        initializeAuth();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const userName = user.user_metadata?.full_name || user.email.split('@')[0] || 'User';
+          const userEmail = user.email || 'No email provided';
+          document.getElementById('welcomeUserName').textContent = userName;
+          document.getElementById('sidebarUserName').textContent = userEmail; // Display email in sidebar
+        }
+      } catch (error) {
+        console.error('Error fetching user data:', error);
+      } finally {
+        loadingPlaceholder.style.display = 'none';
+        dashboardContent.style.display = 'block';
+        tipsContent.style.display = 'block';
+        quickLinksContent.style.display = 'block';
+      }
+    });
+  </script>
+</body>
+</html>

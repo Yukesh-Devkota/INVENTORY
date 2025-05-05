@@ -1,0 +1,60 @@
+<nav class="sidebar">
+  <div class="sidebar-header">
+    <h2 style="font-size: 25px; font-weight: 700;">
+      <span style="color: #1e3a8a;">𝓘𝓐</span>
+    </h2>
+    <button id="sidebarToggle" class="sidebar-toggle">☰</button>
+  </div>
+  <ul class="sidebar-nav">
+    <li class="nav-item active" data-href="./dashboard.html"><i class="material-icons">dashboard</i> Dashboard</li>
+    <li class="nav-item" data-href="./live-interview.html"><i class="material-icons">video_call</i> Live Interview</li>
+    <li class="nav-item" data-href="./userhistory.html"><i class="material-icons">history</i> History</li>
+    <li class="nav-item" data-href="./progress.html"><i class="material-icons">trending_up</i> Progress</li>
+  </ul>
+  <div class="sidebar-footer">
+    <div class="user-info" id="sidebarUserInfo">
+      <span class="material-icons profile-icon" id="profileIcon" data-href="./profile-settings.html">person</span>
+      <span id="sidebarUserName" class="user-name">Loading...</span>
+    </div>
+  </div>
+</nav>
+<div class="sidebar-icon" id="sidebarIcon">
+  <span>☰</span>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const sidebar = document.querySelector('.sidebar');
+    const toggleBtn = document.querySelector('#sidebarToggle');
+    const sidebarIcon = document.querySelector('#sidebarIcon');
+
+    if (toggleBtn && sidebar && sidebarIcon) {
+      toggleBtn.addEventListener('click', () => {
+        sidebar.classList.toggle('collapsed');
+        sidebarIcon.classList.toggle('visible');
+      });
+
+      sidebarIcon.addEventListener('click', () => {
+        sidebar.classList.toggle('collapsed');
+        sidebarIcon.classList.toggle('visible');
+      });
+
+      // Show sidebar icon on mobile by default
+      if (window.innerWidth <= 768) {
+        sidebar.classList.add('collapsed');
+        sidebarIcon.classList.add('visible');
+      }
+
+      // Adjust on resize
+      window.addEventListener('resize', () => {
+        if (window.innerWidth <= 768) {
+          sidebar.classList.add('collapsed');
+          sidebarIcon.classList.add('visible');
+        } else {
+          sidebar.classList.remove('collapsed');
+          sidebarIcon.classList.remove('visible');
+        }
+      });
+    }
+  });
+</script>

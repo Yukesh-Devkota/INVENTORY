@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Interview - Instant Interview Assistant</title>
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/styles.css">
+<link rel="stylesheet" href="/css/live-interview.css">
+<link rel="stylesheet" href="/CSS/live-interview.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/assets/favicon.ico" type="image/x-icon">
+<script id="supabaseScript" src="/js/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.14.305/pdf.min.js"></script>
+</head>
+<body>
+<!-- Popup for Interview Setup -->
+<div id="interviewPopup" class="popup">
+<div class="popup-content">
+<h2>Setup Your Interview</h2>
+<p>Help the AI give better answers by adding some details.</p>
+<label>Upload Resume (Optional)</label>
+<input type="file" id="resumeFile" accept=".txt,.pdf,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+<label>Job Role</label>
+<input list="roleOptions" id="jobRole" placeholder="Select or type your role...">
+<datalist id="roleOptions">
+<option value="Business Development Associate">
+<option value="Software Engineer">
+<option value="HR Manager">
+</datalist>
+<label>Company Name</label>
+<input type="text" id="companyName" placeholder="Enter company name (e.g., TechCorp)">
+<button id="launchBtn" class="launch-btn">Launch Interview</button>
+</div>
+</div>
+
+<div class="main-content">
+  <!-- Timer Display -->
+  <div id="timer" class="timer" style="text-align: center; font-size: 18px; font-weight: 500; color: #1e3a8a; margin-bottom: 20px;">Time: 00:00:00</div>
+  
+<div class="container">
+<!-- Theme Toggle -->
+<!-- Removed old theme toggle -->
+<!-- New Modern 3D Dark Mode Toggle -->
+<div class="toggle-container">
+<div class="toggle">
+<span class="gear">⚙️</span>
+<span class="spark">❇️</span>
+</div>
+<div class="glow"></div>
+<div class="particle"></div>
+<div class="particle"></div>
+<div class="particle"></div>
+<div class="particle"></div>
+</div>
+
+<!-- Back Button -->
+<!-- Removed old back button -->
+
+<!-- Header -->
+<header class="header">
+<h1>Live Interview Copilot</h1>
+<p class="subtitle">Your AI-powered assistant for seamless interview preparation.</p>
+</header>
+
+      <!-- Controls -->
+      <div class="controls">
+        <div class="control-group" style="display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%;">
+            <button id="startBtn" class="action-btn" disabled>Start Listening</button>
+            <button id="stopBtn" class="action-btn" disabled>Stop Listening</button>
+<button id="leaveBtn" class="action-btn leave-btn" onclick="window.location.href='/dashboard.html'">📞Leave</button>
+        </div>
+      </div>
+
+<!-- Status Bar -->
+<div class="status-bar">
+<p id="status">Click "Start Listening" to begin.</p>
+<div class="waveform" id="waveform"></div>
+</div>
+
+<!-- Live Transcript -->
+<div class="live-transcript-box">
+<p id="liveTranscript" class="live-transcript"></p>
+</div>
+
+<!-- Output Section (Simple Chat) -->
+<div class="chat-output" id="chatOutput">
+  <div id="chatPlaceholder" class="chat-placeholder">Waiting for the question...</div>
+  <!-- Chat messages will be dynamically appended here -->
+</div>
+
+<!-- JavaScript Files -->
+<script src="/js/auth.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/ai.js"></script>
+<script src="/js/storage.js"></script>
+<script src="/js/utils.js"></script>
+<script src="/js/script.js"></script>
+
+<script>
+const toggleContainer = document.querySelector('.toggle-container');
+const toggle = document.querySelector('.toggle');
+let isDarkMode = false; // Default to light mode
+
+// Initialize background color for light mode
+// Remove explicit background color to use original website color
+
+toggleContainer.addEventListener('click', () => {
+isDarkMode = !isDarkMode;
+toggle.classList.toggle('toggled');
+if (isDarkMode) {
+document.body.style.background = '#0d0d0d';
+document.body.classList.add('dark');
+} else {
+document.body.style.background = ''; // Reset to original website background
+document.body.classList.remove('dark');
+}
+});
+
+// Popup Logic
+document.addEventListener('DOMContentLoaded', () => {
+const popup = document.getElementById('interviewPopup');
+const launchBtn = document.getElementById('launchBtn');
+const startBtn = document.getElementById('startBtn');
+const resumeFile = document.getElementById('resumeFile');
+const jobRole = document.getElementById('jobRole');
+const companyName = document.getElementById('companyName');
+const loadingSpinner = document.getElementById('loadingSpinner');
+const loadingText = document.getElementById('loadingText');
+
+// Show popup on page load
+popup.style.display = 'flex';
+
+    launchBtn.addEventListener('click', () => {
+        loadingSpinner.style.display = 'block'; // Show spinner after clicking
+        launchBtn.disabled = true;
+        let statusIndex = 0;
+        const statuses = ['Ready', 'Setting up', 'Loading...'];
+        const statusInterval = setInterval(() => {
+            loadingText.textContent = statuses[statusIndex];
+            statusIndex = (statusIndex + 1) % statuses.length;
+        }, 1000);
+
+        // Handle resume processing asynchronously
+        const processResume = new Promise((resolve) => {
+            if (resumeFile.files.length > 0) {
+                const file = resumeFile.files[0];
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    window.resumeText = e.target.result;
+                    resolve();
+                };
+                reader.onerror = () => resolve(); // Resolve even on error to proceed
+                reader.readAsText(file);
+            } else {
+                window.resumeText = '';
+                resolve();
+            }
+        });
+
+        // Simulate additional setup (e.g., 2 seconds) and wait for resume processing
+        Promise.all([processResume, new Promise(resolve => setTimeout(resolve, 2000))])
+            .then(() => {
+                clearInterval(statusInterval);
+                loadingSpinner.style.display = 'none';
+                launchBtn.disabled = false;
+
+                // Store the input values
+                window.jobRole = document.getElementById('jobRole').value || '';
+                window.companyName = document.getElementById('companyName').value || '';
+
+                // Close popup and enable Start button
+                popup.style.display = 'none';
+                startBtn.removeAttribute('disabled');
+                startTimer(); // Start the timer when launching the interview
+            })
+            .catch((error) => {
+                console.error('Setup failed:', error);
+                clearInterval(statusInterval);
+                loadingSpinner.style.display = 'none';
+                launchBtn.disabled = false;
+            });
+    });
+});
+  // Dynamic chat message handling script
+  document.addEventListener('DOMContentLoaded', () => {
+    const chatOutput = document.getElementById('chatOutput');
+
+    // Function to append a message with letter-by-letter animation
+    async function appendMessage(text, type) {
+      // Remove placeholder if present
+      const placeholder = document.getElementById('chatPlaceholder');
+      if (placeholder) {
+        placeholder.remove();
+      }
+      chatOutput.dataset.placeholderRemoved = 'true';
+
+      const messageDiv = document.createElement('div');
+      messageDiv.classList.add('message');
+      if (type === 'question') {
+        messageDiv.classList.add('question');
+      } else if (type === 'answer') {
+        messageDiv.classList.add('answer');
+      }
+      chatOutput.appendChild(messageDiv);
+
+      // Letter-by-letter typing animation with color change
+      // Set typing color: question light gray, answer black
+      messageDiv.style.color = type === 'question' ? '#6c757d' : 'white'; // question gray, answer white
+      messageDiv.textContent = '';
+      for (let i = 0; i < text.length; i++) {
+        messageDiv.textContent += text.charAt(i);
+        chatOutput.scrollTop = chatOutput.scrollHeight;
+        await new Promise(resolve => setTimeout(resolve, 5)); // faster 10ms delay per letter
+      }
+      // Restore final color
+      messageDiv.style.color = '';
+
+      // Fade in animation for answer (optional)
+if (type === 'answer') {
+        messageDiv.style.opacity = 0;
+        messageDiv.style.transform = 'translateY(10px)';
+        messageDiv.style.color = 'white';
+        setTimeout(() => {
+          messageDiv.style.transition = 'opacity 0.8s ease, transform 0.8s ease';
+          messageDiv.style.opacity = 1;
+          messageDiv.style.transform = 'translateY(0)';
+        }, 10);
+      }
+    }
+
+    // Expose appendMessage globally for other scripts to use
+    window.appendMessage = appendMessage;
+
+    // Example usage: remove these lines in production
+    // appendMessage('What is your greatest strength?', 'question');
+    // setTimeout(() => appendMessage('My greatest strength is my ability to learn quickly.', 'answer'), 1500);
+  });
+</script>
+
+<!-- Existing Script to Capture and Save Session History -->
+<script>
+  // Initialize session data
+  let currentSession = {
+    id: Date.now(),
+    name: `Interview Session - ${new Date().toLocaleDateString()}`,
+    status: "In Progress",
+    jobRole: document.getElementById('jobRole')?.value || "N/A",
+    keywords: document.getElementById('jobRole')?.value || "General Interview",
+    questions: [],
+    notes: "",
+    success: false,
+    sessionDate: new Date().toISOString()
+  };
+  let lastQuestionTime = null;
+
+  // Override appendMessage to capture questions and answers
+  const originalAppendMessage = window.appendMessage;
+  window.appendMessage = async function(text, type) {
+    // Call the original appendMessage function
+    await originalAppendMessage(text, type);
+
+    // Capture session data
+    if (type === 'question') {
+      lastQuestionTime = Date.now();
+      currentSession.questions.push({
+        question: text,
+        yourAnswer: "",
+        suggestedAnswer: "",
+        timeTaken: null
+      });
+    } else if (type === 'answer') {
+      const lastQuestionIndex = currentSession.questions.length - 1;
+      if (lastQuestionIndex >= 0) {
+        const timeTaken = lastQuestionTime ? Math.round((Date.now() - lastQuestionTime) / 1000) + "s" : "-";
+        // Assume the first answer after a question is the user's answer, subsequent ones are suggested
+        if (!currentSession.questions[lastQuestionIndex].yourAnswer) {
+          currentSession.questions[lastQuestionIndex].yourAnswer = text;
+        } else {
+          currentSession.questions[lastQuestionIndex].suggestedAnswer = text;
+        }
+        currentSession.questions[lastQuestionIndex].timeTaken = timeTaken;
+        lastQuestionTime = null; // Reset for the next question
+      }
+    }
+  };
+
+  // Override the Leave button to save session data
+  const leaveBtn = document.getElementById("leaveBtn");
+  const originalLeaveHandler = leaveBtn.onclick;
+  leaveBtn.onclick = function() {
+    // Stop the timer and save total time
+    stopTimer();
+    currentSession.totalTime = document.getElementById("timer").textContent.replace("Time: ", "");
+
+    // Update jobRole with the user-entered value from the popup
+    currentSession.jobRole = window.jobRole || "N/A";
+    currentSession.keywords = window.jobRole || "General Interview";
+
+    // Update session status
+    currentSession.status = currentSession.questions.length > 0 ? "Completed" : "Abandoned";
+
+    // Save to localStorage
+    const savedSessions = JSON.parse(localStorage.getItem("interviewSessions")) || [];
+    savedSessions.push(currentSession);
+    localStorage.setItem("interviewSessions", JSON.stringify(savedSessions));
+
+    // Call the original handler to redirect
+    if (originalLeaveHandler) {
+      originalLeaveHandler();
+    }
+  };
+</script>
+
+<!-- New Script for Timer -->
+<script>
+  let timerInterval;
+  let startTime = null;
+
+  function startTimer() {
+    if (!startTime) {
+      startTime = Date.now();
+    }
+    timerInterval = setInterval(updateTimer, 1000);
+  }
+
+  function updateTimer() {
+    if (startTime) {
+      const elapsedTime = Date.now() - startTime;
+      const totalSeconds = Math.floor(elapsedTime / 1000);
+      const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+      const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+      const seconds = String(totalSeconds % 60).padStart(2, '0');
+      document.getElementById("timer").textContent = `Time: ${hours}:${minutes}:${seconds}`;
+    }
+  }
+
+  function stopTimer() {
+    clearInterval(timerInterval);
+    startTime = null;
+  }
+
+  // Start the timer when the page loads (after popup is closed)
+  document.addEventListener('DOMContentLoaded', () => {
+    const launchBtn = document.getElementById('launchBtn');
+    launchBtn.addEventListener('click', () => {
+      setTimeout(startTimer, 100); // Slight delay to ensure popup closes
+    });
+  });
+</script>
+</body>
+</html>

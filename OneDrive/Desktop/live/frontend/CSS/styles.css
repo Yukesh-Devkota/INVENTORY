@@ -1,0 +1,99 @@
+/* Global Styles */
+
+/* Reset and Base Styles */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: #f5f7fa; /* Sophisticated light gray background */
+  font-family: 'Roboto', sans-serif;
+  color: #1f2a44; /* Deep navy for authority */
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Typography Enhancements */
+h1 {
+  font-size: 56px;
+  font-weight: 700;
+  margin-bottom: 24px;
+}
+
+h2 {
+  font-size: 36px;
+  font-weight: 700;
+  margin-bottom: 20px;
+}
+
+p {
+  font-size: 18px;
+  color: #5a6a82; /* Subdued gray for text */
+  margin-bottom: 20px;
+}
+
+/* Button Styling */
+.action-btn, .signup-btn {
+  padding: 14px 36px;
+  font-size: 16px;
+  font-weight: 500;
+  color: #ffffff;
+  background: #1f2a44;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.3s ease, transform 0.3s ease;
+}
+
+.action-btn:hover, .signup-btn:hover {
+  background: #2d3d5e;
+  transform: translateY(-2px);
+}
+
+/* Container Base */
+.container {
+  max-width: 900px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 30px;
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+  h1 {
+    font-size: 48px;
+  }
+  h2 {
+    font-size: 30px;
+  }
+  p {
+    font-size: 16px;
+  }
+  .action-btn, .signup-btn {
+    padding: 12px 28px;
+  }
+}
+
+@media (max-width: 768px) {
+  h1 {
+    font-size: 40px;
+  }
+  h2 {
+    font-size: 26px;
+  }
+  p {
+    font-size: 14px;
+  }
+  .action-btn, .signup-btn {
+    padding: 10px 24px;
+    font-size: 14px;
+  }
+  .container {
+    padding: 0 20px;
+  }
+}
